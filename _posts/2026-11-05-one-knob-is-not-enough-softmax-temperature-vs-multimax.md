@@ -495,7 +495,7 @@ concentrates on its top choice: MultiMax leads by 1.8 points with greedy decodin
 with sampling.*
 
 **On 26 benchmarks of an internal evaluation platform, the run with separate clipping scores higher
-than the SoftMax baseline on average.** At step 78k, the average is 1.1 points higher with greedy
+than the SoftMax baseline on average.** At step 78k, the average is 0.7 points higher with greedy
 decoding, 0.9 points with top-p sampling at 0.8 and 2.4 points with sampling at temperature 0.8,
 where the run is ahead on 19 of the 26. Table 2 lists every benchmark. The gap is largest when
 sampling without top-p, likely because MultiMax already concentrates the probability mass on
@@ -509,12 +509,12 @@ improve, while short-answer factual QA, where only one answer counts, drops.
 | CMath | ✓ | 72.5 / 72.7 | 63.2 / 68.8 | 60.0 / 68.3 |
 | HMMT (Nov 2025) |  | 0.0 / 3.3 | 0.0 / 3.3 | 0.0 / 3.3 |
 | *mathematics (4)* | | *32.3 / 34.1 (+1.8)* | *28.5 / 31.1 (+2.6)* | *25.1 / 30.9 (+5.8)* |
-| BBH (CoT) | ✓ | 36.1 / 50.9 | 31.7 / 27.7 | 25.9 / 32.2 |
+| BBH (CoT)<sup>†</sup> | ✓ | 47.7 / 51.7 | 31.7 / 27.7 | 25.9 / 32.2 |
 | BBH (direct) |  | 36.5 / 37.3 | 33.3 / 35.6 | 31.2 / 35.2 |
 | BBEH |  | 7.8 / 7.5 | 7.0 / 6.4 | 5.9 / 6.6 |
 | PIQA |  | 64.9 / 69.9 | 65.0 / 69.7 | 61.6 / 67.6 |
 | WinoGrande |  | 51.8 / 53.8 | 49.2 / 53.8 | 50.5 / 53.4 |
-| *reasoning (5)* | | *39.4 / 43.9 (+4.5)* | *37.2 / 38.6 (+1.4)* | *35.0 / 39.0 (+3.9)* |
+| *reasoning (5)* | | *41.7 / 44.0 (+2.3)* | *37.2 / 38.6 (+1.4)* | *35.0 / 39.0 (+3.9)* |
 | MMLU |  | 57.3 / 56.8 | 53.8 / 56.4 | 51.0 / 54.4 |
 | MMLU-Pro |  | 26.9 / 28.1 | 24.6 / 27.1 | 23.2 / 25.9 |
 | CMMLU |  | 54.1 / 53.3 | 50.4 / 52.2 | 47.6 / 50.7 |
@@ -535,7 +535,7 @@ improve, while short-answer factual QA, where only one answer counts, drops.
 | WebQuestions |  | 43.2 / 44.7 | 35.8 / 30.8 | 35.3 / 33.6 |
 | MultiLoKo |  | 8.3 / 7.7 | 5.2 / 4.4 | 5.2 / 4.6 |
 | *short-answer QA (7)* | | *16.8 / 17.0 (+0.3)* | *12.9 / 10.8 (−2.1)* | *13.0 / 11.9 (−1.1)* |
-| **all (26)** | | **32.9 / 34.0 (+1.1)** | **29.7 / 30.5 (+0.9)** | **27.8 / 30.2 (+2.4)** |
+| **all (26)** | | **33.4 / 34.1 (+0.7)** | **29.7 / 30.5 (+0.9)** | **27.8 / 30.2 (+2.4)** |
 
 *Table 2: Scores of the SoftMax baseline and of the run with separate clipping (SoftMax / MultiMax)
 at step 78k, in points; the group and overall rows give averages and, in brackets, the difference.
@@ -544,6 +544,15 @@ level, the run is up on 9 benchmarks, level on 13 and down on 4 with greedy deco
 level on 4 and down on 5 at temperature 0.8. All short-answer QA benchmarks except MultiLoKo are
 judged by gpt-oss-120b for greedy decoding and top-p sampling and by GPT-4.1 for temperature 0.8, so
 their scores are not comparable across columns.*
+
+<sup>†</sup> **Correction, 25 December 2026:** Greedy BBH (CoT) and the greedy averages above now
+use rescored raw outputs (originally 36.1 / 50.9 and +1.1 overall). The harness truncates each
+completion at the first `\n\n` without stripping leading whitespace, so responses starting with a
+blank line (`" \n\n"`) were cut to empty and scored zero: 26.4% of SoftMax baseline items
+(1,720 / 6,511) against 2.4% (159 / 6,511) for MultiMax. Stripping leading whitespace gives
+45.5 / 51.5 (+6.0), and cutting at the next few-shot question (`\nQ:`) gives 47.7 / 51.7 (+4.0),
+used in the table. Excluding BBH (CoT) yields 25-benchmark averages of +0.6 (greedy), +1.1
+(top-p 0.8) and +2.2 (temperature 0.8).
 
 ## Beyond the vocabulary head: attention, MoE routing and RL
 
