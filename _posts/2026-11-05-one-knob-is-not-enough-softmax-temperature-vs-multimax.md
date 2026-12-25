@@ -539,11 +539,11 @@ improve, while short-answer factual QA, where only one answer counts, drops.
 
 *Table 2: Scores of the SoftMax baseline and of the run with separate clipping (SoftMax / MultiMax)
 at step 78k, in points; the group and overall rows give averages and, in brackets, the difference.
-CoT marks the prompts that elicit a chain of thought. Counting a difference of at most one point as
-level, the run is up on 9 benchmarks, level on 13 and down on 4 with greedy decoding, and up on 17,
-level on 4 and down on 5 at temperature 0.8. All short-answer QA benchmarks except MultiLoKo are
-judged by gpt-oss-120b for greedy decoding and top-p sampling and by GPT-4.1 for temperature 0.8, so
-their scores are not comparable across columns.*
+CoT marks benchmarks evaluated with few-shot chain-of-thought demonstrations. Counting a difference
+of at most one point as level, the run is up on 9 benchmarks, level on 13 and down on 4 with greedy
+decoding, and up on 17, level on 4 and down on 5 at temperature 0.8. All short-answer QA benchmarks
+except MultiLoKo are judged by gpt-oss-120b for greedy decoding and top-p sampling and by GPT-4.1
+for temperature 0.8, so their scores are not comparable across columns.*
 
 <sup>†</sup> **Correction, 25 December 2026:** Greedy BBH (CoT) and the greedy averages above now
 use rescored raw outputs (originally 36.1 / 50.9 and +1.1 overall). The harness truncates each
