@@ -24,8 +24,8 @@ author: "Yuxuan Zhou"
 email: zhouyuxuanyx@gmail.com
 description: >- # this means to ignore newlines until "baseurl:"
   Hi, I’m Yuxuan Zhou (周宇轩). I write about ideas from my work on LLM pretraining,
-  probabilistic scoring, and multi-token prediction, explained through intuitive examples
-  and reproducible code.
+  spanning probabilistic scoring, multi-token prediction, and looped transformers.
+  Each post unpacks the core intuition through concrete examples and reproducible code.
 baseurl: "" # the subpath of your site, e.g. /blog
 url: "https://ZhouYuxuanYX.github.io" # the base hostname & protocol for your site, e.g. http://example.com
 github_username:  ZhouYuxuanYX
