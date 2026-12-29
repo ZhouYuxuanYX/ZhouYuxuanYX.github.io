@@ -11,23 +11,6 @@ image:
   alt: "Two orthogonal axes of lossless verification in speculative decoding: Marginal to Joint (Single-Draft HSD rescuing GSM8K 'she work ed 45' from 82% to 100%) and Single-Draft to Draft Trees (Tree HSD handing the stop residual to sibling spines)."
 ---
 
-<div style="background: #f8f9fa; border-left: 3px solid #2a7ae2; padding: 0.95em 1.2em; margin: 0 0 1.6em 0; border-radius: 0 4px 4px 0; font-size: 0.95em;">
-  <p style="margin: 0 0 0.5em 0;"><b>TL;DR</b></p>
-  <ul style="margin: 0 0 0.65em 1.2em; padding: 0;">
-    <li><b>Two orthogonal axes:</b> lossless verification moves beyond marginal token-wise rejection sampling by verifying prefixes <b>jointly</b> (Single-Draft HSD / Block Verification) and extending from <b>one draft to draft trees</b> (RRS / RRSw to Tree HSD), accepting strictly more tokens from the same drafter while matching $p$ identically.</li>
-    <li><b>Match draft temperature first:</b> under stochastic decoding ($T_{\text{target}} &gt; 0$), greedy drafting ($T_{\text{draft}} = 0$) leaves 20–35% accepted length (15–20% throughput) on the table before verifier choice even enters.</li>
-    <li><b>Shipping in SGLang:</b> sampled-tree RRSw (<code>#59809</code>) and Tree HSD (<code>#59810</code>) make compact narrow trees (<code>k=2, S=4, N=15</code>) the sweet spot at low-to-medium batch sizes (up to +18% over chains on Hopper <code>bs=4–8</code>; 533 to 2,613 tok/s across <code>bs=1–8</code> and 6,952 tok/s at <code>bs=32</code> on Blackwell FP8), with single chains taking over at <code>bs=64</code>.</li>
-  </ul>
-  <p style="margin: 0; font-size: 0.9em; color: #555;">
-    <b>Jump to:</b>
-    <a href="#section-1-single-draft-verification">§1 Single-Draft</a> &middot;
-    <a href="#section-2-multi-draft-and-draft-tree-verification">§2 Multi-Draft &amp; Trees</a> &middot;
-    <a href="#section-3-shipping-in-sglang">§3 SGLang &amp; Serving</a> &middot;
-    <a href="#reproducing-table-1-and-exact-equivalence">Reproduce</a> &middot;
-    <a href="#where-lossless-verification-stops">Limits</a>
-  </p>
-</div>
-
 At small-to-medium batch sizes, LLM decoding is memory-bandwidth bound, so verifying $\gamma$
 candidate tokens proposed by a fast draft model $q$ in one forward pass of the target model $p$
 costs almost the same as scoring one token; a *lossless* verifier guarantees that the emitted

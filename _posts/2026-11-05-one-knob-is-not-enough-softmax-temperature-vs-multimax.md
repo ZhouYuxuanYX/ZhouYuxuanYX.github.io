@@ -13,24 +13,6 @@ image:
   alt: "Two logits: a temperature steepens or flattens the whole curve; MultiMax bends it. One row of 2,048 logits: the temperature only slides along the frontier; MultiMax steps off it."
 ---
 
-<div style="background: #f8f9fa; border-left: 3px solid #2a7ae2; padding: 0.95em 1.2em; margin: 0 0 1.6em 0; border-radius: 0 4px 4px 0; font-size: 0.95em;">
-  <p style="margin: 0 0 0.5em 0;"><b>TL;DR</b></p>
-  <ul style="margin: 0 0 0.65em 1.2em; padding: 0;">
-    <li><b>The bottleneck:</b> a unified SoftMax temperature can only trade off the sparsity and multi-modality of the generated distribution, suppressing the long tail of implausible tokens only by concentrating mass on the top token.</li>
-    <li><b>The mechanism:</b> MultiMax modulates the logits element-wise with a piece-wise-temperature function inside the chunked, Triton-fused cross-entropy kernel, just before its SoftMax, suppressing implausible tail tokens while preserving plausible diversity with no extra memory and a training slowdown below 1% at 280B scale.</li>
-    <li><b>Real-scale results:</b> lowers loss on GPT-2 (-0.019 attention + head), a 10B-A1B MoE over 600B tokens (-0.011 to -0.014; +0.7 greedy / +0.9 top-p / +2.4 at $T = 0.8$ across 26 benchmarks), and 280B-A14B pretraining (&gt;0.01 lower loss).</li>
-  </ul>
-  <p style="margin: 0; font-size: 0.9em; color: #555;">
-    <b>Jump to:</b>
-    <a href="#two-metrics-fixed-once">Metrics &amp; Math</a> &middot;
-    <a href="#gpt-2-on-openwebtext-attention-and-the-output-layer-each-lower-the-loss">GPT-2</a> &middot;
-    <a href="#from-the-paper-to-llm-pretraining">Triton Kernel</a> &middot;
-    <a href="#pretraining-a-10b-a1b-moe-lower-loss-over-600b-tokens">10B-A1B &amp; 280B</a> &middot;
-    <a href="#beyond-the-vocabulary-head-attention-moe-routing-and-rl">Beyond the Head</a> &middot;
-    <a href="#reproducing-the-synthetic-measurements">Reproduce</a>
-  </p>
-</div>
-
 At ICML 2024 we proposed **MultiMax** [1], a family of piece-wise-temperature functions that
 contains SoftMax and is designed to break its trade-off between sparsity and multi-modality in
 attention and output distributions. The paper makes this case mathematically, with formal
@@ -82,7 +64,7 @@ split the entries at a logit threshold $\epsilon$ into relevant ones, like the p
 Figure 1, and the tail. The sparsity score $S$ approaches 1 as every tail probability goes to zero;
 the multi-modality score $M$ approaches 1 when the relevant entries are about as likely as the top
 one, and 0 when one entry takes all the mass. Table 1 and Figure 2 (right) measure both on one
-synthetic row of 2,048 logits, and [the next section](#two-metrics-fixed-once) defines them
+synthetic row of 2,048 logits, and [Section 1.1](#11-two-metrics-fixed-once) defines them
 precisely.
 
 <figure style="display: flex; flex-direction: column; align-items: center; text-align: center;">
@@ -140,7 +122,9 @@ The main results are:
 * TOC
 {:toc}
 
-## Two metrics, fixed once
+## Section 1: The SoftMax Temperature Trade-off
+
+### 1.1 Two metrics, fixed once
 
 This section defines the two metrics and fixes how they are scored, since every comparison below
 depends on that choice.
@@ -176,9 +160,9 @@ $T{=}0.5$ even less, $3.5 \times 10^{-4}$. Throughout this post, $\epsilon$ and 
 from the $T{=}1$ SoftMax baseline, with $s$ the geometric mean of its tail probabilities so that the
 baseline scores mid-range, and then held fixed. The paper's suggestion, $\phi_{\min}$ of the
 $T{=}1$ SoftMax held fixed, leads to the same conclusions
-([see below](#a-unified-temperature-can-only-trade-off)).
+([see Section 1.3](#13-a-unified-temperature-can-only-trade-off)).
 
-## The setup: one multi-modal row of 2,048 logits
+### 1.2 The setup: one multi-modal row of 2,048 logits
 
 All synthetic measurements use one logit row with $K = 2048$, built to be multi-modal, since a row
 with a single dominant entry has nothing to be multi-modal about: four comparable peaks at
@@ -187,7 +171,7 @@ long tail drawn from $\mathcal{N}(-2, 1)$. With $\epsilon$ set to the logit at w
 assigns $p = 1/K$, the row splits into **105 relevant** and **1,942 tail** entries. The script at the
 end of the post recomputes every synthetic measurement.
 
-## A unified temperature can only trade off
+### 1.3 A unified temperature can only trade off
 
 This section shows that the temperature sweep traces a frontier along which sparsity and
 multi-modality move in opposite directions, and measures how far MultiMax lies beyond it.
@@ -213,7 +197,9 @@ $M$ is $0.844$ for the default, $0.920$ for MultiMax and $0.719$ for SoftMax at 
 sparsity. Scoring sparsity against the paper's $\phi_{\min}$ of the default
 still leaves no temperature dominating the default, and raises the matched-sparsity gain to $0.274$.
 
-## Piece-wise temperature: how MultiMax breaks the trade-off
+## Section 2: How MultiMax Breaks the Trade-off
+
+### 2.1 Piece-wise temperature: how MultiMax breaks the trade-off
 
 This section shows that MultiMax escapes the frontier by applying different temperatures to
 different logit ranges, and that its two terms control the two metrics almost independently.
@@ -264,7 +250,7 @@ $0.081$, which is what a low $M$ looks like. At rank 2,000, MultiMax lies at $7 
 against $1 \times 10^{-5}$ for the baseline, which is what a high $S$ looks like; the mass taken from
 the top peaks and the tail goes to the entries in between.
 
-### The two terms control the two metrics
+#### The two terms control the two metrics
 
 **Term (1) controls sparsity and term (2) controls multi-modality.** Term (1), with $t_b > 1$ below
 $b$, pushes tail entries further down; term (2), with $t_d < 1$ above $d$, shrinks the differences
@@ -295,7 +281,7 @@ With $t_d = 1$, term (1) raises sparsity from $0.376$ to $0.728$ at a small cost
 taken from the tail than the runners-up do. At matched sparsity it still gains $0.082$ in $M$ over
 the frontier, but only with term (2) does MultiMax improve on the default in both metrics.
 
-### Second order adds few parameters and FLOPs
+#### Second order adds few parameters and FLOPs
 
 The released version adds quadratic terms, which smooth the transitions at the kinks and add
 capacity:
@@ -312,7 +298,7 @@ order, which was sufficient in [1]. The cost is eight parameters per layer, 96 f
 transformer (about 0.0004% of the 22M of DeiT-small [3]), and about 15 element-wise FLOPs per
 attention entry, about 0.04 GFLOPs against DeiT-small's 4.6 GFLOPs (**0.9%**).
 
-## What the model learns
+### 2.2 What the model learns
 
 The converged coefficients that [1] reports show where in depth the mechanism is used and which
 term carries it (Figure 5).
@@ -342,7 +328,9 @@ coefficients of the language model stay within $0.353$ of the identity, against 
 DeiT-small, for a perplexity gain of $0.7$. If a vocabulary head behaves similarly, the learned
 signal is small: weight decay towards the identity could erase it.
 
-## GPT-2 on OpenWebText: attention and the output layer each lower the loss
+## Section 3: Scaling to LLM Pretraining
+
+### 3.1 GPT-2 on OpenWebText: attention and the output layer each lower the loss
 
 This section tests the reference implementation [4] of MultiMax, in attention and in the output
 layer, in a full GPT-2 pretraining run with Karpathy's nanoGPT [5], without the training rules
@@ -389,7 +377,7 @@ are within $0.001$ of each other. On DeiT-small, the two placements add $0.3$ to
 together [1], while no attention temperature, fixed or learned, beats the default by more than
 $0.1$.
 
-## From the paper to LLM pretraining
+### 3.2 From the paper to LLM pretraining
 
 This section describes how MultiMax runs on the vocabulary head in LLM pretraining.
 
@@ -452,7 +440,7 @@ implementation [4] was not tested at LLM scale and may give a further gain.
   clipped in their own group at the same threshold; the next section runs both.
 - **AdamW, not Muon.** Muon orthogonalises matrix-shaped weights, so the scalars go to AdamW.
 
-## Pretraining a 10B-A1B MoE: lower loss over 600B tokens
+### 3.3 Pretraining a 10B-A1B MoE: lower loss over 600B tokens
 
 This section compares two MultiMax runs on the vocabulary head with a SoftMax baseline over 600B
 tokens.
@@ -573,7 +561,7 @@ blank line (`" \n\n"`) were cut to empty and scored zero: 26.4% of SoftMax basel
 used in the table. Excluding BBH (CoT) yields 25-benchmark averages of +0.6 (greedy), +1.1
 (top-p 0.8) and +2.2 (temperature 0.8).
 
-## Beyond the vocabulary head: attention, MoE routing and RL
+### 3.4 Beyond the vocabulary head: attention, MoE routing and RL
 
 **Wherever a SoftMax turns scores into a distribution, the same trade-off arises, so in principle
 MultiMax should help beyond the vocabulary head.** The 10B-A1B gain comes from the vocabulary head
