@@ -4,5 +4,5 @@
 
 layout: home
 # search-result snippet for the home page; the page itself still shows site.description
-description: "Spearheading Multi-Token Prediction and Looped Architectures for ERNIE 5.5 Flash at Baidu · LLM Pretraining. Ph.D., University of Mannheim. Hi, I’m Yuxuan Zhou (周宇轩). It’s a pity that the AI community hasn’t fully benefited from my valuable yet underappreciated ideas. This blog aims to present them more clearly and intuitively."
+description: "Yuxuan Zhou (周宇轩), Staff Research Engineer (Pretraining) at Baidu ERNIE. Ph.D., University of Mannheim. Research notes on LLM pretraining, probabilistic scoring, and multi-token prediction, explained through intuitive examples and reproducible code."
 ---

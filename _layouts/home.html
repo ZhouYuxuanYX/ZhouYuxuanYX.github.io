@@ -22,7 +22,7 @@ layout: default
             {{ post.date | date: "%B %d, %Y" }}
           </p>
           <p style="color: #555; font-size: 1em;">
-            {{ post.excerpt | strip_html | truncate: 150 }}
+            {{ post.excerpt | strip_html | truncate: 240 }}
           </p>
         </li>
       {%- endfor -%}

@@ -3,6 +3,7 @@ layout: post
 title: "One Knob Is Not Enough: How MultiMax Breaks the SoftMax Temperature Trade-off"
 date: 2026-11-05 00:00:00 +0000
 categories: [LLM, Attention Mechanism, Machine Learning]
+excerpt: "How MultiMax replaces SoftMax's single temperature with a piece-wise modulator to break the sparsity vs. multi-modality trade-off, scaled to 10B and 280B LLM pretraining."
 redirect_from:
   - "/llm/attention mechanism/machine learning/2026/11/05/one-knob-is-not-enough-softmax-temperature-vs-multimax.html"
 image:
@@ -11,6 +12,24 @@ image:
   height: 630
   alt: "Two logits: a temperature steepens or flattens the whole curve; MultiMax bends it. One row of 2,048 logits: the temperature only slides along the frontier; MultiMax steps off it."
 ---
+
+<div style="background: #f8f9fa; border-left: 3px solid #2a7ae2; padding: 0.95em 1.2em; margin: 0 0 1.6em 0; border-radius: 0 4px 4px 0; font-size: 0.95em;">
+  <p style="margin: 0 0 0.5em 0;"><b>TL;DR</b></p>
+  <ul style="margin: 0 0 0.65em 1.2em; padding: 0;">
+    <li><b>The bottleneck:</b> a unified SoftMax temperature can only trade off the sparsity and multi-modality of the generated distribution, suppressing the long tail of implausible tokens only by concentrating mass on the top token.</li>
+    <li><b>The mechanism:</b> MultiMax modulates the logits element-wise with a piece-wise-temperature function inside the chunked, Triton-fused cross-entropy kernel, just before its SoftMax, suppressing implausible tail tokens while preserving plausible diversity with no extra memory and a training slowdown below 1% at 280B scale.</li>
+    <li><b>Real-scale results:</b> lowers loss on GPT-2 (-0.019 attention + head), a 10B-A1B MoE over 600B tokens (-0.011 to -0.014; +0.7 greedy / +0.9 top-p / +2.4 at $T = 0.8$ across 26 benchmarks), and 280B-A14B pretraining (&gt;0.01 lower loss).</li>
+  </ul>
+  <p style="margin: 0; font-size: 0.9em; color: #555;">
+    <b>Jump to:</b>
+    <a href="#two-metrics-fixed-once">Metrics &amp; Math</a> &middot;
+    <a href="#gpt-2-on-openwebtext-attention-and-the-output-layer-each-lower-the-loss">GPT-2</a> &middot;
+    <a href="#from-the-paper-to-llm-pretraining">Triton Kernel</a> &middot;
+    <a href="#pretraining-a-10b-a1b-moe-lower-loss-over-600b-tokens">10B-A1B &amp; 280B</a> &middot;
+    <a href="#beyond-the-vocabulary-head-attention-moe-routing-and-rl">Beyond the Head</a> &middot;
+    <a href="#reproducing-the-synthetic-measurements">Reproduce</a>
+  </p>
+</div>
 
 At ICML 2024 we proposed **MultiMax** [1], a family of piece-wise-temperature functions that
 contains SoftMax and is designed to break its trade-off between sparsity and multi-modality in
