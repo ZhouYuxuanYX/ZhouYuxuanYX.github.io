@@ -490,17 +490,6 @@ same order as the gain above 0.01 on the 280B-A14B model; its LM loss is $1.6730
 $1.9228$, while the baseline logs only the total. The $0.003$ between the two MultiMax runs is not
 attributed to the clipping: from step 48k the runs see different data, and each is a single run.
 
-*Update, 6 November 2026: the downstream results below were revised. Table 2 now lists every
-benchmark that enters the averages, grouped by task format; earlier versions averaged over slightly
-different sets of benchmarks. LiveCodeBench is left out because its prompt contains a
-`# YOUR CODE HERE` placeholder that base models tend to copy back instead of writing code, so both
-runs score below 3%. IFEval is left out as well. It checks each response against rules, many of
-which a single token can break, such as using no comma or writing only in lowercase, and it is
-normally evaluated with greedy decoding. Under sampling, a model that keeps several plausible
-tokens, as MultiMax does by design, picks a rule-breaking alternative more often than one that
-concentrates on its top choice: MultiMax leads by 1.8 points with greedy decoding but trails by 6.2
-with sampling.*
-
 **On 26 benchmarks of an internal evaluation platform, the run with separate clipping scores higher
 than the SoftMax baseline on average.** At step 78k, the average is 0.7 points higher with greedy
 decoding, 0.9 points with top-p sampling at 0.8 and 2.4 points with sampling at temperature 0.8,
@@ -552,14 +541,26 @@ decoding, and up on 17, level on 4 and down on 5 at temperature 0.8. All short-a
 except MultiLoKo are judged by gpt-oss-120b for greedy decoding and top-p sampling and by GPT-4.1
 for temperature 0.8, so their scores are not comparable across columns.*
 
-<sup>†</sup> **Correction, 25 December 2026:** Greedy BBH (CoT) and the greedy averages above now
-use rescored raw outputs (originally 36.1 / 50.9 and +1.1 overall). The harness truncates each
-completion at the first `\n\n` without stripping leading whitespace, so responses starting with a
-blank line (`" \n\n"`) were cut to empty and scored zero: 26.4% of SoftMax baseline items
-(1,720 / 6,511) against 2.4% (159 / 6,511) for MultiMax. Stripping leading whitespace gives
-45.5 / 51.5 (+6.0), and cutting at the next few-shot question (`\nQ:`) gives 47.7 / 51.7 (+4.0),
-used in the table. Excluding BBH (CoT) yields 25-benchmark averages of +0.6 (greedy), +1.1
-(top-p 0.8) and +2.2 (temperature 0.8).
+**Updates and corrections:**
+
+- **6 November 2026 (Update):** The downstream results above were revised. Table 2 now lists every
+  benchmark that enters the averages, grouped by task format; earlier versions averaged over
+  slightly different sets of benchmarks. LiveCodeBench is left out because its prompt contains a
+  `# YOUR CODE HERE` placeholder that base models tend to copy back instead of writing code, so
+  both runs score below 3%. IFEval is left out as well. It checks each response against rules, many
+  of which a single token can break, such as using no comma or writing only in lowercase, and it is
+  normally evaluated with greedy decoding. Under sampling, a model that keeps several plausible
+  tokens, as MultiMax does by design, picks a rule-breaking alternative more often than one that
+  concentrates on its top choice: MultiMax leads by 1.8 points with greedy decoding but trails by
+  6.2 with sampling.
+- **25 December 2026 (Correction)<sup>†</sup>:** Greedy BBH (CoT) and the greedy averages above
+  now use rescored raw outputs (originally 36.1 / 50.9 and +1.1 overall). The harness truncates
+  each completion at the first `\n\n` without stripping leading whitespace, so responses starting
+  with a blank line (`" \n\n"`) were cut to empty and scored zero: 26.4% of SoftMax baseline
+  items (1,720 / 6,511) against 2.4% (159 / 6,511) for MultiMax. Stripping leading whitespace
+  gives 45.5 / 51.5 (+6.0), and cutting at the next few-shot question (`\nQ:`) gives
+  47.7 / 51.7 (+4.0), used in the table. Excluding BBH (CoT) yields 25-benchmark averages of +0.6
+  (greedy), +1.1 (top-p 0.8) and +2.2 (temperature 0.8).
 
 ### 3.4 Beyond the vocabulary head: attention, MoE routing and RL
 
